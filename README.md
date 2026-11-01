@@ -1,6 +1,10 @@
 # Emoji 语义搜索
 
-用自然语言描述你想表达的意思，找到更贴切的 emoji。
+**用自然语言描述你想表达的意思，找到更贴切的 emoji。**
+
+![](https://qiuzcc-typora-images.oss-cn-shenzhen.aliyuncs.com/images/20261101211811809.gif)
+
+
 
 例如输入「尴尬但保持微笑」「加载中」「庆祝一下」，返回一组语义相关的 emoji，支持点击复制，也支持选择肤色等变体。
 
