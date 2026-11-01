@@ -9,6 +9,6 @@ until python -c "import sys, urllib.request; urllib.request.urlopen('${QDRANT_UR
 done
 
 echo "ensuring index..."
-python scripts/build_index.py --backend onnx --if-empty
+python scripts/build_index.py --backend onnx --if-empty --batch-size "${BUILD_BATCH_SIZE:-16}"
 
 exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}"

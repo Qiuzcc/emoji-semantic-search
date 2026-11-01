@@ -42,12 +42,12 @@
 
 `scripts/prepare_data.py` 将原始记录标准化为 `data/processed/emojis.json`：
 
-| 规则 | 说明 |
-| --- | --- |
-| `unicode` → `emoji` | Emojibase compact 格式使用 `unicode` 字段 |
-| 排除 `group is None` | 26 个区域指示符组件（`1F1E6`–`1F1FF`）无法独立展示 |
-| 排除 `group == 2` | 9 个组件类 emoji（如肤色、发色组件） |
-| 读取嵌套 `skins` | 生成 `variants` 列表，共 332 个 emoji 带变体，合计 2040 个变体 |
+| 规则                 | 说明                                                           |
+| -------------------- | -------------------------------------------------------------- |
+| `unicode` → `emoji`  | Emojibase compact 格式使用 `unicode` 字段                      |
+| 排除 `group is None` | 26 个区域指示符组件（`1F1E6`–`1F1FF`）无法独立展示             |
+| 排除 `group == 2`    | 9 个组件类 emoji（如肤色、发色组件）                           |
+| 读取嵌套 `skins`     | 生成 `variants` 列表，共 332 个 emoji 带变体，合计 2040 个变体 |
 
 清洗后得到 **1923 个可搜索 emoji**，全部带有标签和描述。
 
@@ -121,14 +121,14 @@ score(d) = Σ  weight_route / (k + rank_route(d))
 
 参数：
 
-| 参数 | 值 |
-| --- | --- |
-| `RRF_K` | 8 |
-| 稠密权重 | 1.0 |
-| 稀疏权重 | 1.0 |
-| 每路候选数 `CANDIDATE_K` | 50 |
-| API 默认返回 | 20（最大 50） |
-| 前端请求 | 24 |
+| 参数                     | 值            |
+| ------------------------ | ------------- |
+| `RRF_K`                  | 8             |
+| 稠密权重                 | 1.0           |
+| 稀疏权重                 | 1.0           |
+| 每路候选数 `CANDIDATE_K` | 50            |
+| API 默认返回             | 20（最大 50） |
+| 前端请求                 | 24            |
 
 RRF 的 `k` 选 8 而不是常见的 60：在只有约 2000 个文档、双路召回规模相近的情况下，较小的 `k` 能让单路第一名保持更强优势，实测 20 条中文查询 hit@5 达到 20/20。
 
@@ -138,9 +138,9 @@ RRF 的 `k` 选 8 而不是常见的 60：在只有约 2000 个文档、双路�
 
 Qdrant 集合 `emoji` 使用命名向量：
 
-| 名称 | 类型 | 配置 |
-| --- | --- | --- |
-| `dense` | dense | 768 维，cosine |
+| 名称     | 类型   | 配置             |
+| -------- | ------ | ---------------- |
+| `dense`  | dense  | 768 维，cosine   |
 | `sparse` | sparse | 自定义 BM25 权重 |
 
 点 ID 为数据中的序号（从 1 开始）。payload 字段：
@@ -167,10 +167,10 @@ group, group_name, emoticon, variants
 
 `GET /api/search`
 
-| 参数 | 类型 | 约束 | 默认 |
-| --- | --- | --- | --- |
-| `q` | string | 1–100 字符 | 必填 |
-| `limit` | int | 1–50 | 20 |
+| 参数    | 类型   | 约束       | 默认 |
+| ------- | ------ | ---------- | ---- |
+| `q`     | string | 1–100 字符 | 必填 |
+| `limit` | int    | 1–50       | 20   |
 
 响应：
 
@@ -251,12 +251,12 @@ quantize_dynamic(
 
 量化结果：
 
-| 指标 | 数值 |
-| --- | --- |
-| fp32 模型 | 388.1 MB |
-| INT8 模型 | 98.1 MB |
-| fp32 vs torch 余弦 | 约 1.000 |
-| INT8 vs fp32 余弦 | 0.94–0.98 |
+| 指标                       | 数值      |
+| -------------------------- | --------- |
+| fp32 模型                  | 388.1 MB  |
+| INT8 模型                  | 98.1 MB   |
+| fp32 vs torch 余弦         | 约 1.000  |
+| INT8 vs fp32 余弦          | 0.94–0.98 |
 | 模型加载耗时（M 系列 Mac） | 约 0.14 s |
 
 ## 9. 部署
@@ -270,6 +270,7 @@ quantize_dynamic(
 - 内置 `app/`、`scripts/`、`data/processed/emojis.json`、`vocab.json`、`index_meta.json`
 - 内置 `models/gte-base-zh-int8/`（`.dockerignore` 排除 388 MB 的 fp32 模型）
 - 环境变量 `ENCODER_BACKEND=onnx`、`HF_HUB_OFFLINE=1`
+- 构建期可用 `--build-arg PIP_INDEX_URL=...` 指定 pip 镜像源
 
 构建产物约 989 MB。
 
@@ -278,21 +279,39 @@ quantize_dynamic(
 `deploy/entrypoint.sh`：
 
 1. 轮询 `${QDRANT_URL}/healthz` 等待 Qdrant 就绪
-2. 执行 `python scripts/build_index.py --backend onnx --if-empty`
+2. 执行 `python scripts/build_index.py --backend onnx --if-empty --batch-size $BUILD_BATCH_SIZE`
 3. 启动 `uvicorn`
 
-`--if-empty` 在集合已有点时直接跳过，因此重启不会重复建库。
+`--if-empty` 只在集合点数与 `emojis.json` 条数一致时跳过，因此重启不会重复建库，而建库中断留下的残缺索引会自动重建。`--batch-size` 控制编码批次（compose 中默认 16），批次越小内存峰值越低。
 
 ### 9.3 Compose
 
-| 服务 | 镜像 | 端口 | 内存上限 |
-| --- | --- | --- | --- |
-| `qdrant` | `qdrant/qdrant:v1.20.0` | 内部 6333 | 640 MB |
-| `api` | 本地构建 | 8000 | 1024 MB |
+| 服务     | 镜像                    | 端口      | 内存上限 |
+| -------- | ----------------------- | --------- | -------- |
+| `qdrant` | `qdrant/qdrant:v1.20.0` | 内部 6333 | 640 MB   |
+| `api`    | 本地构建                | 8000      | 1024 MB  |
 
 实测内存：api 约 365 MB，Qdrant 约 330 MB，合计约 700 MB，适合 2 核 2 GB 的机器。
 
-### 9.4 索引迁移注意事项
+### 9.4 部署脚本
+
+`deploy/deploy.sh` 把本项目发布到任意可 SSH 访问的 Docker 主机，默认使用 `~/.ssh/config` 中的 `aliyun`：
+
+```bash
+./deploy/deploy.sh              # 同步 + 构建 + 启动 + 健康检查
+./deploy/deploy.sh --reindex    # 强制重建向量索引
+./deploy/deploy.sh --no-build   # 只同步并重启
+./deploy/deploy.sh --dry-run    # 只打印远端命令
+```
+
+关键行为：
+
+- 用 tar 管道同步 `app/ scripts/ deploy/ data/processed/ requirements-onnx.txt`，INT8 模型按 sha256 比对后按需传输
+- 基础镜像缺失时依次尝试 `DOCKER_MIRRORS` 中的加速源，再回退 Docker Hub
+- 数据指纹（`emojis.json`、`index_meta.json`、`model_int8.onnx`）变化时清空 Qdrant 卷重建索引，否则复用
+- 构建完成后轮询 `/api/health`，再用 `/api/search` 冒烟校验，最后从本机验证公网可达
+
+### 9.5 索引迁移注意事项
 
 Qdrant 本地模式的存储目录与 Qdrant 服务端格式不兼容。因此部署时不挂载开发机的 `qdrant_storage/`，而是在容器启动时连接 Qdrant 服务重新建库。
 
@@ -302,17 +321,17 @@ Qdrant 本地模式的存储目录与 Qdrant 服务端格式不兼容。因此�
 
 当前结果：
 
-| 后端 | hit@5 |
-| --- | --- |
-| torch | 20/20 |
+| 后端      | hit@5 |
+| --------- | ----- |
+| torch     | 20/20 |
 | ONNX INT8 | 20/20 |
 
 本机（M 系列 Mac，CPU）实测：
 
-| 指标 | 数值 |
-| --- | --- |
-| 单次搜索延迟 p50 | 29.4 ms |
-| 单次搜索延迟 p95 | 32.0 ms |
+| 指标                      | 数值    |
+| ------------------------- | ------- |
+| 单次搜索延迟 p50          | 29.4 ms |
+| 单次搜索延迟 p95          | 32.0 ms |
 | 建库耗时（1923 条，ONNX） | 约 37 s |
 
 ## 11. 已知限制

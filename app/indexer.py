@@ -66,11 +66,12 @@ def build_index(
     emojis: list[dict],
     collection: str = COLLECTION,
     upsert_batch: int = 128,
+    encode_batch: int = 64,
 ) -> dict:
     texts = [build_index_text(emoji) for emoji in emojis]
     tokenized_docs = [tokenize(text) for text in texts]
     vocab, idf, avgdl = compute_bm25_stats(tokenized_docs)
-    dense_vectors = encoder.encode_documents(texts)
+    dense_vectors = encoder.encode_documents(texts, batch_size=encode_batch)
 
     if client.collection_exists(collection):
         client.delete_collection(collection)
@@ -81,7 +82,8 @@ def build_index(
                 size=encoder.dim, distance=models.Distance.COSINE
             )
         },
-        sparse_vectors_config={SPARSE_VECTOR_NAME: models.SparseVectorParams()},
+        sparse_vectors_config={
+            SPARSE_VECTOR_NAME: models.SparseVectorParams()},
     )
 
     points = []

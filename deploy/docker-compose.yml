@@ -16,6 +16,8 @@ services:
     environment:
       QDRANT_URL: http://qdrant:6333
       COLLECTION_NAME: emoji
+      # 低内存机器上建库用更小的编码批次，降低内存峰值
+      BUILD_BATCH_SIZE: "16"
     ports:
       - "8000:8000"
     mem_limit: 1024m

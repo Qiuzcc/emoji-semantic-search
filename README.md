@@ -76,12 +76,12 @@ ENCODER_BACKEND=onnx uvicorn app.main:app --reload
 
 本地开发时，前端页面和后端 API 由同一个 Uvicorn 进程提供，不需要单独启动前端服务：
 
-| 用途 | 地址 |
-| --- | --- |
-| 前端页面 | <http://127.0.0.1:8000/> |
-| 搜索接口 | <http://127.0.0.1:8000/api/search?q=咖啡> |
-| 健康检查 | <http://127.0.0.1:8000/api/health> |
-| 接口文档（Swagger） | <http://127.0.0.1:8000/docs> |
+| 用途                | 地址                                      |
+| ------------------- | ----------------------------------------- |
+| 前端页面            | <http://127.0.0.1:8000/>                  |
+| 搜索接口            | <http://127.0.0.1:8000/api/search?q=咖啡> |
+| 健康检查            | <http://127.0.0.1:8000/api/health>        |
+| 接口文档（Swagger） | <http://127.0.0.1:8000/docs>              |
 
 前端请求使用相对路径 `/api/search`，与页面同源，因此访问地址换成本机 IP 或域名时无需额外配置。若启动时指定了 `--host 0.0.0.0`（或在 Docker 中访问），把 `127.0.0.1` 换成本机/服务器 IP 即可，端口仍为 8000。
 
@@ -96,6 +96,32 @@ python scripts/export_onnx.py
 
 输出 `models/gte-base-zh-int8/model.onnx`（fp32）和 `model_int8.onnx`（INT8，约 98 MB）。该目录已在 `.gitignore` 中，不会提交到仓库。
 
+### 部署到远端服务器
+
+`deploy/deploy.sh` 把项目发布到任意可 SSH 访问的 Docker 主机，默认使用 `~/.ssh/config` 中的 `aliyun`：
+
+```bash
+./deploy/deploy.sh              # 同步 + 构建 + 启动 + 健康检查
+./deploy/deploy.sh --reindex    # 数据没变也强制重建向量索引
+./deploy/deploy.sh --no-build   # 只同步并重启，复用已有镜像
+./deploy/deploy.sh --dry-run    # 只打印远端命令
+```
+
+脚本会用 tar 管道同步代码与数据（INT8 模型按 sha256 比对，未变化时跳过传输），基础镜像缺失时自动走镜像加速源，数据指纹变化时清空 Qdrant 卷重建索引，最后轮询 `/api/health` 并做一次搜索冒烟检查。
+
+可用环境变量覆盖默认值：
+
+| 变量                    | 默认值                                    | 说明                 |
+| ----------------------- | ----------------------------------------- | -------------------- |
+| `DEPLOY_HOST`           | `aliyun`                                  | SSH 主机别名         |
+| `DEPLOY_REMOTE_DIR`     | `/opt/emoji-semantic-search2`             | 远端部署目录         |
+| `DEPLOY_PORT`           | `8000`                                    | 对外端口             |
+| `DEPLOY_HEALTH_TIMEOUT` | `900`                                     | 健康检查超时（秒）   |
+| `PIP_INDEX_URL`         | 阿里云 PyPI                               | 构建期 pip 源        |
+| `DOCKER_MIRRORS`        | `docker.1panel.live,docker.m.daocloud.io` | 镜像加速源，逗号分隔 |
+
+> 低配 ECS（2 核 1.6 GB）首次建库约需 10 分钟；建库批次由 `deploy/docker-compose.yml` 的 `BUILD_BATCH_SIZE`（默认 16）控制，调大更快但更吃内存。
+
 ## 使用说明
 
 - **搜索**：输入关键词或一句话，停顿约 350 ms 自动搜索，也可以按回车或点击「搜索」。
@@ -106,16 +132,17 @@ python scripts/export_onnx.py
 
 本地运行与数据脚本通过 `.env` 读取配置（Docker 部署的环境变量在 `deploy/docker-compose.yml` 中设置），参考 `.env.example`：
 
-| 变量 | 默认值 | 说明 |
-| --- | --- | --- |
-| `DEEPSEEK_API_KEY` | 空 | 仅重新生成描述/关键词时需要 |
-| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | DeepSeek API 地址 |
-| `DEEPSEEK_MODEL` | `deepseek-chat` | 使用的模型 |
-| `ENCODER_BACKEND` | `torch` | `torch` 或 `onnx`；容器内固定为 `onnx` |
-| `ONNX_MODEL_DIR` | `models/gte-base-zh-int8` | 量化模型目录 |
-| `QDRANT_URL` | 空 | 设置后使用 Qdrant 服务；留空则使用本地存储 |
-| `QDRANT_PATH` | `qdrant_storage` | 本地模式存储目录 |
-| `COLLECTION_NAME` | `emoji` | Qdrant 集合名 |
+| 变量                | 默认值                     | 说明                                       |
+| ------------------- | -------------------------- | ------------------------------------------ |
+| `DEEPSEEK_API_KEY`  | 空                         | 仅重新生成描述/关键词时需要                |
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | DeepSeek API 地址                          |
+| `DEEPSEEK_MODEL`    | `deepseek-chat`            | 使用的模型                                 |
+| `ENCODER_BACKEND`   | `torch`                    | `torch` 或 `onnx`；容器内固定为 `onnx`     |
+| `ONNX_MODEL_DIR`    | `models/gte-base-zh-int8`  | 量化模型目录                               |
+| `QDRANT_URL`        | 空                         | 设置后使用 Qdrant 服务；留空则使用本地存储 |
+| `QDRANT_PATH`       | `qdrant_storage`           | 本地模式存储目录                           |
+| `COLLECTION_NAME`   | `emoji`                    | Qdrant 集合名                              |
+| `BUILD_BATCH_SIZE`  | `16`（容器内）             | 建库编码批次，越小内存峰值越低             |
 
 ## 常用命令
 
@@ -136,16 +163,16 @@ python scripts/bench_onnx.py --threads 1,2 --max-length 16,128
 
 数据管线脚本：
 
-| 脚本 | 作用 |
-| --- | --- |
-| `scripts/fetch_data.py` | 下载 Emojibase 中文数据 |
-| `scripts/prepare_data.py` | 清洗、补全字段并生成变体信息 |
-| `scripts/generate_descriptions.py` | 调用 DeepSeek 生成中文描述 |
-| `scripts/generate_keywords.py` | 调用 DeepSeek 生成扩展搜索词 |
-| `scripts/build_index.py` | 构建 Qdrant 稠密 + 稀疏索引 |
-| `scripts/evaluate.py` | 小规模检索评测 |
-| `scripts/export_onnx.py` | 导出并量化 ONNX 模型 |
-| `scripts/bench_onnx.py` | fp32 / INT8 编码器延迟基准 |
+| 脚本                               | 作用                         |
+| ---------------------------------- | ---------------------------- |
+| `scripts/fetch_data.py`            | 下载 Emojibase 中文数据      |
+| `scripts/prepare_data.py`          | 清洗、补全字段并生成变体信息 |
+| `scripts/generate_descriptions.py` | 调用 DeepSeek 生成中文描述   |
+| `scripts/generate_keywords.py`     | 调用 DeepSeek 生成扩展搜索词 |
+| `scripts/build_index.py`           | 构建 Qdrant 稠密 + 稀疏索引  |
+| `scripts/evaluate.py`              | 小规模检索评测               |
+| `scripts/export_onnx.py`           | 导出并量化 ONNX 模型         |
+| `scripts/bench_onnx.py`            | fp32 / INT8 编码器延迟基准   |
 
 描述与关键词生成脚本支持 `--limit`、`--batch-size`、`--concurrency`，已存在的内容会跳过，可安全重复执行。
 

@@ -6,8 +6,14 @@ ENV PYTHONUNBUFFERED=1 \
     ENCODER_BACKEND=onnx \
     HF_HUB_OFFLINE=1
 
+# 国内构建可用 --build-arg PIP_INDEX_URL=... 指定 pip 镜像源
+ARG PIP_INDEX_URL=
 COPY requirements-onnx.txt .
-RUN pip install --no-cache-dir -r requirements-onnx.txt
+RUN if [ -n "$PIP_INDEX_URL" ]; then \
+    pip install --no-cache-dir -i "$PIP_INDEX_URL" -r requirements-onnx.txt; \
+    else \
+    pip install --no-cache-dir -r requirements-onnx.txt; \
+    fi
 
 COPY app ./app
 COPY scripts ./scripts

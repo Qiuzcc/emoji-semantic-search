@@ -33,33 +33,55 @@ def main() -> None:
     parser.add_argument(
         "--if-empty",
         action="store_true",
-        help="skip when the collection already contains points",
+        help="skip when the collection already contains all emoji",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=int(os.getenv("BUILD_BATCH_SIZE", "64")),
+        help="encoder batch size, lower uses less memory",
     )
     args = parser.parse_args()
-
-    qdrant_url = os.getenv("QDRANT_URL")
-    client = QdrantClient(url=qdrant_url) if qdrant_url else QdrantClient(path=str(QDRANT_PATH))
-    if args.if_empty and client.collection_exists(args.collection):
-        count = client.count(args.collection).count
-        if count > 0:
-            print(f"collection '{args.collection}' already has {count} points, skipping")
-            client.close()
-            return
 
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     emojis = data["emojis"]
     if args.limit:
         emojis = emojis[: args.limit]
 
+    qdrant_url = os.getenv("QDRANT_URL")
+    client = QdrantClient(url=qdrant_url) if qdrant_url else QdrantClient(
+        path=str(QDRANT_PATH))
+    if args.if_empty and client.collection_exists(args.collection):
+        count = client.count(args.collection).count
+        if count == len(emojis):
+            print(
+                f"collection '{args.collection}' already has {count} points, skipping")
+            client.close()
+            return
+        if count > 0:
+            # 上次建库可能中断（如内存不足），点数不完整时重建
+            print(
+                f"collection '{args.collection}' has {count} points but "
+                f"{len(emojis)} emoji expected, rebuilding"
+            )
+
     missing = sum(1 for emoji in emojis if not emoji.get("description"))
-    print(f"building index for {len(emojis)} emoji ({missing} without description)")
+    print(
+        f"building index for {len(emojis)} emoji ({missing} without description)")
 
     encoder = load_encoder(args.model, backend=args.backend)
-    meta = build_index(client, encoder, emojis, collection=args.collection)
+    meta = build_index(
+        client,
+        encoder,
+        emojis,
+        collection=args.collection,
+        encode_batch=args.batch_size,
+    )
     client.close()
 
     meta["dense_model"] = args.model
-    meta["encoder_backend"] = args.backend or os.getenv("ENCODER_BACKEND", "torch")
+    meta["encoder_backend"] = args.backend or os.getenv(
+        "ENCODER_BACKEND", "torch")
     meta["built_at"] = datetime.now(timezone.utc).isoformat()
     INDEX_META_PATH.write_text(
         json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
