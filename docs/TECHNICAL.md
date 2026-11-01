@@ -38,6 +38,8 @@
 
 原始数据规模：1958 条记录。字段包括 `hexcode`、`label`、`unicode`、`group`、`order`、`tags`、`emoticon`、`skins`。
 
+数据来源与许可：Emojibase 18.0.0（MIT），其中中文 `label` 与 `tags` 来自 Unicode CLDR（Unicode License V3）；向量模型 gte-base-zh 为 MIT。分发数据、索引或镜像时需保留版权与许可声明，详见 [DATA_SOURCES.md](DATA_SOURCES.md)。
+
 ### 2.2 清洗规则
 
 `scripts/prepare_data.py` 将原始记录标准化为 `data/processed/emojis.json`：

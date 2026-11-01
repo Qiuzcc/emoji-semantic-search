@@ -141,12 +141,12 @@ write_state() {
 sync_code() {
   log "同步代码与数据 -> $HOST:$REMOTE_DIR"
   if [ "$DRY_RUN" = 1 ]; then
-    printf '[dry-run] tar czf - app scripts deploy data/processed requirements-onnx.txt models/{config,tokenizer}* | ssh %s tar xzf - -C %s\n' "$HOST" "$REMOTE_DIR"
+    printf '[dry-run] tar czf - app scripts deploy docs/DATA_SOURCES.md data/processed requirements-onnx.txt models/{config,tokenizer}* | ssh %s tar xzf - -C %s\n' "$HOST" "$REMOTE_DIR"
     return 0
   fi
   COPYFILE_DISABLE=1 tar czf - -C "$ROOT_DIR" \
       --exclude='__pycache__' --exclude='*.pyc' --exclude='.DS_Store' \
-      app scripts deploy data/processed requirements-onnx.txt \
+      app scripts deploy docs/DATA_SOURCES.md data/processed requirements-onnx.txt \
       models/gte-base-zh-int8/config.json \
       models/gte-base-zh-int8/tokenizer.json \
       models/gte-base-zh-int8/tokenizer_config.json \

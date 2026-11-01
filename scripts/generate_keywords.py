@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Generate extra Chinese search keywords for emoji via DeepSeek."""
+"""Generate extra Chinese search keywords for emoji via DeepSeek.
+
+The generated text is written back to data/processed/emojis.json; usage of
+the output is subject to the DeepSeek platform terms, see docs/DATA_SOURCES.md.
+"""
 
 import argparse
 import json

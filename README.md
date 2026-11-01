@@ -195,10 +195,15 @@ qdrant_storage/       本地 Qdrant 存储（不提交）
 
 ## 数据与模型
 
-- Emoji 数据：[Emojibase](https://emojibase.dev/) v18，中文 `compact` 数据集
-- 向量模型：[thenlper/gte-base-zh](https://huggingface.co/thenlper/gte-base-zh)
-- 中文分词：[jieba](https://github.com/fxsjy/jieba)
-- 描述与关键词生成：DeepSeek API
+| 数据 / 模型      | 来源                                                                | 版本                 | 许可                     | 用途                             |
+| ---------------- | ------------------------------------------------------------------- | -------------------- | ------------------------ | -------------------------------- |
+| Emoji 数据集     | [Emojibase](https://emojibase.dev/)（npm 包 `emojibase-data`）      | 18.0.0，`zh/compact` | MIT                      | label、tags、group、skins 等字段 |
+| 中文名称与关键词 | Unicode [CLDR](https://cldr.unicode.org/) 注释（经 Emojibase 分发） | 随数据包版本         | Unicode License V3       | `label` 与 `tags` 的原始来源     |
+| 向量模型         | [thenlper/gte-base-zh](https://huggingface.co/thenlper/gte-base-zh) | `gte-base-zh`        | MIT                      | 中文向量编码，导出后做 INT8 量化 |
+| 中文分词         | [jieba](https://github.com/fxsjy/jieba)                             | >= 0.42              | MIT                      | 稀疏检索 BM25 分词               |
+| 描述与关键词     | [DeepSeek](https://www.deepseek.com/) API 生成                      | `DEEPSEEK_MODEL`     | 受 DeepSeek 平台条款约束 | 语义描述与扩展搜索词             |
+
+Emojibase（MIT）与 Unicode CLDR（Unicode License V3）都要求分发时保留版权声明与许可原文，完整的来源说明、许可原文与署名位置见 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)。
 
 ## 常见问题
 

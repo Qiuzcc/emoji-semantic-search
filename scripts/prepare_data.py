@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Normalize the Emojibase compact dataset into the project schema."""
+"""Normalize the Emojibase compact dataset into the project schema.
+
+Derived from emojibase-data (MIT) and Unicode CLDR annotations (Unicode
+License V3); see docs/DATA_SOURCES.md for the upstream notices.
+"""
 
 import json
 from collections import Counter

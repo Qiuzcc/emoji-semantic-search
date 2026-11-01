@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Export gte-base-zh to ONNX and apply dynamic INT8 quantization."""
+"""Export gte-base-zh to ONNX and apply dynamic INT8 quantization.
+
+The upstream model (thenlper/gte-base-zh, Alibaba DAMO Academy) is MIT
+licensed; the quantized weights stay under that license, see
+docs/DATA_SOURCES.md.
+"""
 
 import argparse
 from pathlib import Path

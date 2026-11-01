@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Download the Emojibase Chinese compact dataset."""
+"""Download the Emojibase Chinese compact dataset.
+
+Source: emojibase-data (Emojibase, MIT, (c) 2017-2019 Miles Johnson). Labels
+and tags originate from Unicode CLDR (Unicode License V3). Keep the notices in
+docs/DATA_SOURCES.md when redistributing the derived data.
+"""
 
 import json
 import sys

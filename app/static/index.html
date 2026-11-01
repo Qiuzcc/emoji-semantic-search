@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Emoji 语义搜索</title>
-  <link rel="stylesheet" href="/static/style.css?v=2">
+  <link rel="stylesheet" href="/static/style.css?v=4">
 </head>
 <body>
   <main>
@@ -22,6 +22,14 @@
     <p id="status" class="status" role="status" aria-live="polite">输入关键词或一句话开始搜索</p>
     <section id="results" class="grid" aria-live="polite"></section>
   </main>
+
+  <footer class="credit">
+    <p>
+      Emoji 数据：<a href="https://emojibase.dev/" target="_blank" rel="noopener">Emojibase</a>（MIT）、
+      <a href="https://cldr.unicode.org/" target="_blank" rel="noopener">Unicode CLDR</a>（Unicode License V3）；
+      向量模型：<a href="https://huggingface.co/thenlper/gte-base-zh" target="_blank" rel="noopener">gte-base-zh</a>（MIT）
+    </p>
+  </footer>
 
   <div id="toast" class="toast" role="status"></div>
   <script src="/static/app.js?v=2"></script>

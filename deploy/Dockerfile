@@ -19,6 +19,9 @@ COPY app ./app
 COPY scripts ./scripts
 COPY data/processed/emojis.json data/processed/vocab.json data/processed/index_meta.json ./data/processed/
 COPY models/gte-base-zh-int8 ./models/gte-base-zh-int8
+
+# 上游数据（Emojibase / Unicode CLDR）要求分发物保留版权与许可声明
+COPY docs/DATA_SOURCES.md /app/DATA_SOURCES.md
 COPY deploy/entrypoint.sh /app/entrypoint.sh
 
 RUN chmod +x /app/entrypoint.sh
