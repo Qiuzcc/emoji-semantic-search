@@ -4,8 +4,6 @@
 
 ![](https://qiuzcc-typora-images.oss-cn-shenzhen.aliyuncs.com/images/20261101211811809.gif)
 
-
-
 例如输入「尴尬但保持微笑」「加载中」「庆祝一下」，返回一组语义相关的 emoji，支持点击复制，也支持选择肤色等变体。
 
 - 面向中文场景，覆盖 1923 个可搜索 emoji
@@ -222,7 +220,7 @@ docker tag docker.m.daocloud.io/library/python:3.12-slim python:3.12-slim
 
 **点击卡片复制失败**
 
-浏览器的剪贴板 API 只在 HTTPS 或 localhost 下可用。通过 `http://服务器IP:8000` 直接访问时可能无法复制，可改用域名 + HTTPS，或手动选择文本复制。
+浏览器的剪贴板 API（`navigator.clipboard`）只在 HTTPS 或 localhost 这类安全上下文下可用。通过 `http://服务器IP:8000` 或明文域名访问时，页面会自动降级到 `execCommand("copy")` 兜底，正常情况下仍能复制；如果浏览器已经移除该接口导致仍提示失败，建议给域名配上 HTTPS，或手动选择文本复制。
 
 **首次启动比较慢**
 

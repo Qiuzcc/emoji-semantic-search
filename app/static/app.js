@@ -19,11 +19,57 @@ function el(tag, className, text) {
   return node;
 }
 
-async function copyText(text) {
+// 兜底方案：明文 HTTP 下浏览器不暴露 navigator.clipboard，
+// 用临时 textarea 选中文本再执行 execCommand("copy")。
+function fallbackCopy(text) {
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.setAttribute("aria-hidden", "true");
+  area.tabIndex = -1;
+  // 不能用 display: none，否则部分浏览器无法选中
+  area.style.cssText =
+    "position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none;";
+  document.body.append(area);
+
+  // 记住原有选区，复制完还原，避免打断用户手动选择文本
+  const selection = document.getSelection();
+  const saved =
+    selection && selection.rangeCount ? selection.getRangeAt(0) : null;
+
+  area.select();
+  area.setSelectionRange(0, text.length);
+
+  let ok = false;
   try {
-    await navigator.clipboard.writeText(text);
-    showToast(`已复制 ${text}`);
+    ok = document.execCommand("copy");
   } catch {
+    ok = false;
+  }
+
+  area.remove();
+  if (saved && selection) {
+    selection.removeAllRanges();
+    selection.addRange(saved);
+  }
+  return ok;
+}
+
+async function copyText(text) {
+  // 剪贴板 API 只在安全上下文（HTTPS 或 localhost）可用
+  if (window.isSecureContext && navigator.clipboard) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(`已复制 ${text}`);
+      return;
+    } catch {
+      // 权限被拒或浏览器限制，继续走兜底
+    }
+  }
+
+  if (fallbackCopy(text)) {
+    showToast(`已复制 ${text}`);
+  } else {
     showToast("复制失败，请手动选择");
   }
 }
@@ -48,7 +94,7 @@ function renderCard(item) {
   card.append(
     el("div", "glyph", item.emoji),
     el("div", "label", item.label),
-    el("p", "desc", item.description || "暂无描述")
+    el("p", "desc", item.description || "暂无描述"),
   );
 
   const tags = item.tags || [];
@@ -103,11 +149,13 @@ async function runSearch(query) {
   try {
     const response = await fetch(
       `/api/search?q=${encodeURIComponent(query)}&limit=24`,
-      { signal: current.signal, cache: "no-store" }
+      { signal: current.signal, cache: "no-store" },
     );
     if (!response.ok) {
       throw new Error(
-        response.status === 422 ? "搜索词格式不正确" : `HTTP ${response.status}`
+        response.status === 422
+          ? "搜索词格式不正确"
+          : `HTTP ${response.status}`,
       );
     }
 

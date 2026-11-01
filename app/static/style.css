@@ -247,10 +247,30 @@ header h1 {
   margin: 0;
 }
 
+.credit p + p {
+  margin-top: 6px;
+}
+
 .credit a {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.credit a.credit-icon {
+  display: inline-flex;
+  margin-left: 10px;
+  vertical-align: -3px;
+  text-decoration: none;
+}
+
+.credit a.credit-icon .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.credit a.credit-icon:hover {
+  color: var(--ink);
 }
 
 @media (max-width: 560px) {
