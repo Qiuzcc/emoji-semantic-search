@@ -1,0 +1,9 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-dotenv>=1.0
+qdrant-client>=1.10
+jieba>=0.42
+numpy>=1.26
+onnxruntime>=1.20
+transformers>=4.40
+tokenizers>=0.20

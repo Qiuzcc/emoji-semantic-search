@@ -1,0 +1,197 @@
+# Emoji 语义搜索
+
+用自然语言描述你想表达的意思，找到更贴切的 emoji。
+
+例如输入「尴尬但保持微笑」「加载中」「庆祝一下」，返回一组语义相关的 emoji，支持点击复制，也支持选择肤色等变体。
+
+- 面向中文场景，覆盖 1923 个可搜索 emoji
+- 语义召回 + 关键词召回双路融合，既能理解自然语言，也能命中精确词
+- 每个 emoji 配有中文描述和扩展搜索词，界面/功能类说法也能搜到（如「删除」「搜索」「加载中」）
+- 提供网页界面和 HTTP API
+- 生产环境使用 INT8 量化模型，资源占用低
+
+## 快速开始
+
+### 方式一：Docker Compose（推荐）
+
+前置条件：
+
+- 已安装 Docker 与 Docker Compose
+- 已生成 ONNX 模型目录 `models/gte-base-zh-int8/`（见下方“生成 ONNX 模型”）
+
+启动：
+
+```bash
+cd deploy
+docker compose up -d --build
+```
+
+打开 <http://localhost:8000>。
+
+首次启动会自动把 1923 个 emoji 写入 Qdrant，之后再重启会直接复用已有索引。
+
+停止与查看日志：
+
+```bash
+cd deploy
+docker compose logs -f api
+docker compose down
+```
+
+### 方式二：本地开发
+
+前置条件：Python 3.12（推荐使用 [uv](https://docs.astral.sh/uv/)）。
+
+```bash
+uv venv --python 3.12
+source .venv/bin/activate
+uv pip install -r requirements.txt
+
+cp .env.example .env
+# 如需重新生成描述/关键词，在 .env 中填入 DEEPSEEK_API_KEY
+
+# 首次使用：准备数据并建索引
+python scripts/fetch_data.py
+python scripts/prepare_data.py
+python scripts/generate_descriptions.py
+python scripts/generate_keywords.py
+python scripts/build_index.py
+
+# 启动服务
+uvicorn app.main:app --reload
+```
+
+打开 <http://127.0.0.1:8000>。
+
+本地默认使用 torch 后端；如果已有量化模型（需安装 `requirements-export.txt` 中的 onnxruntime），也可以：
+
+```bash
+ENCODER_BACKEND=onnx python scripts/build_index.py
+ENCODER_BACKEND=onnx uvicorn app.main:app --reload
+```
+
+> 建索引和搜索必须使用同一种后端，否则向量空间会不一致。
+
+### 本地访问地址
+
+本地开发时，前端页面和后端 API 由同一个 Uvicorn 进程提供，不需要单独启动前端服务：
+
+| 用途 | 地址 |
+| --- | --- |
+| 前端页面 | <http://127.0.0.1:8000/> |
+| 搜索接口 | <http://127.0.0.1:8000/api/search?q=咖啡> |
+| 健康检查 | <http://127.0.0.1:8000/api/health> |
+| 接口文档（Swagger） | <http://127.0.0.1:8000/docs> |
+
+前端请求使用相对路径 `/api/search`，与页面同源，因此访问地址换成本机 IP 或域名时无需额外配置。若启动时指定了 `--host 0.0.0.0`（或在 Docker 中访问），把 `127.0.0.1` 换成本机/服务器 IP 即可，端口仍为 8000。
+
+### 生成 ONNX 模型（部署前）
+
+部署镜像内置 INT8 模型，因此需要先生成模型目录：
+
+```bash
+uv pip install -r requirements.txt -r requirements-export.txt
+python scripts/export_onnx.py
+```
+
+输出 `models/gte-base-zh-int8/model.onnx`（fp32）和 `model_int8.onnx`（INT8，约 98 MB）。该目录已在 `.gitignore` 中，不会提交到仓库。
+
+## 使用说明
+
+- **搜索**：输入关键词或一句话，停顿约 350 ms 自动搜索，也可以按回车或点击「搜索」。
+- **复制**：点击结果卡片复制主 emoji；卡片内的变体 emoji 可单独点击复制。
+- **结果为空或失败**：结果区会显示明确提示；请求超过 15 秒会提示超时，不会一直卡住。
+
+## 配置
+
+本地运行与数据脚本通过 `.env` 读取配置（Docker 部署的环境变量在 `deploy/docker-compose.yml` 中设置），参考 `.env.example`：
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `DEEPSEEK_API_KEY` | 空 | 仅重新生成描述/关键词时需要 |
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | DeepSeek API 地址 |
+| `DEEPSEEK_MODEL` | `deepseek-chat` | 使用的模型 |
+| `ENCODER_BACKEND` | `torch` | `torch` 或 `onnx`；容器内固定为 `onnx` |
+| `ONNX_MODEL_DIR` | `models/gte-base-zh-int8` | 量化模型目录 |
+| `QDRANT_URL` | 空 | 设置后使用 Qdrant 服务；留空则使用本地存储 |
+| `QDRANT_PATH` | `qdrant_storage` | 本地模式存储目录 |
+| `COLLECTION_NAME` | `emoji` | Qdrant 集合名 |
+
+## 常用命令
+
+```bash
+# 重新构建索引（torch / onnx）
+python scripts/build_index.py --backend torch
+python scripts/build_index.py --backend onnx
+
+# 索引已存在时跳过（部署启动脚本使用）
+python scripts/build_index.py --backend onnx --if-empty
+
+# 检索质量评测（20 条中文查询，输出 hit@N）
+python scripts/evaluate.py --backend onnx --limit 5
+
+# 编码器延迟基准（fp32 vs INT8，可指定线程数与 padding 长度）
+python scripts/bench_onnx.py --threads 1,2 --max-length 16,128
+```
+
+数据管线脚本：
+
+| 脚本 | 作用 |
+| --- | --- |
+| `scripts/fetch_data.py` | 下载 Emojibase 中文数据 |
+| `scripts/prepare_data.py` | 清洗、补全字段并生成变体信息 |
+| `scripts/generate_descriptions.py` | 调用 DeepSeek 生成中文描述 |
+| `scripts/generate_keywords.py` | 调用 DeepSeek 生成扩展搜索词 |
+| `scripts/build_index.py` | 构建 Qdrant 稠密 + 稀疏索引 |
+| `scripts/evaluate.py` | 小规模检索评测 |
+| `scripts/export_onnx.py` | 导出并量化 ONNX 模型 |
+| `scripts/bench_onnx.py` | fp32 / INT8 编码器延迟基准 |
+
+描述与关键词生成脚本支持 `--limit`、`--batch-size`、`--concurrency`，已存在的内容会跳过，可安全重复执行。
+
+## 项目结构
+
+```text
+app/                  服务代码与前端静态页面
+  static/             原生 HTML / CSS / JS 页面
+scripts/              数据获取、清洗、生成、建库、评测、模型导出
+deploy/               Dockerfile、docker-compose.yml、启动脚本
+data/raw/             原始数据（不提交）
+data/processed/       清洗结果、词表、索引元信息（不提交）
+models/               ONNX 模型目录（不提交）
+qdrant_storage/       本地 Qdrant 存储（不提交）
+```
+
+## 数据与模型
+
+- Emoji 数据：[Emojibase](https://emojibase.dev/) v18，中文 `compact` 数据集
+- 向量模型：[thenlper/gte-base-zh](https://huggingface.co/thenlper/gte-base-zh)
+- 中文分词：[jieba](https://github.com/fxsjy/jieba)
+- 描述与关键词生成：DeepSeek API
+
+## 常见问题
+
+**Docker 构建时拉取基础镜像超时**
+
+为 Docker 配置镜像加速，或先从可用镜像源拉取并打标签：
+
+```bash
+docker pull docker.m.daocloud.io/library/python:3.12-slim
+docker tag docker.m.daocloud.io/library/python:3.12-slim python:3.12-slim
+```
+
+**页面打开后搜索没有反应**
+
+先强制刷新（Cmd+Shift+R / Ctrl+F5）或关闭旧标签页，排除浏览器缓存了旧版脚本的情况。
+
+**点击卡片复制失败**
+
+浏览器的剪贴板 API 只在 HTTPS 或 localhost 下可用。通过 `http://服务器IP:8000` 直接访问时可能无法复制，可改用域名 + HTTPS，或手动选择文本复制。
+
+**首次启动比较慢**
+
+容器第一次启动需要把 1923 个 emoji 编码并写入 Qdrant，通常一两分钟；之后重启会跳过建库。
+
+## 技术文档
+
+架构、算法、索引结构、量化与部署细节见 [docs/TECHNICAL.md](docs/TECHNICAL.md)。

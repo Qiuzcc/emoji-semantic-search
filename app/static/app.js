@@ -1,0 +1,162 @@
+const form = document.getElementById("search-form");
+const input = document.getElementById("query");
+const results = document.getElementById("results");
+const status = document.getElementById("status");
+const toast = document.getElementById("toast");
+const submit = form.querySelector("button");
+
+const REQUEST_TIMEOUT = 15000;
+
+let controller = null;
+let debounceTimer = null;
+let timeoutTimer = null;
+let toastTimer = null;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(`已复制 ${text}`);
+  } catch {
+    showToast("复制失败，请手动选择");
+  }
+}
+
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 1600);
+}
+
+function showMessage(text, kind) {
+  results.replaceChildren(el("p", `message ${kind}`, text));
+}
+
+function renderCard(item) {
+  const card = el("article", "card");
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", `复制 ${item.label}`);
+
+  card.append(
+    el("div", "glyph", item.emoji),
+    el("div", "label", item.label),
+    el("p", "desc", item.description || "暂无描述")
+  );
+
+  const tags = item.tags || [];
+  if (tags.length) {
+    const tagList = el("div", "tags");
+    tags.slice(0, 6).forEach((tag) => tagList.append(el("span", "tag", tag)));
+    card.append(tagList);
+  }
+
+  if (item.variants && item.variants.length) {
+    const variants = el("div", "variants");
+    item.variants.slice(0, 6).forEach((variant) => {
+      const node = el("span", "variant", variant.emoji);
+      node.title = variant.label;
+      node.addEventListener("click", (event) => {
+        event.stopPropagation();
+        copyText(variant.emoji);
+      });
+      variants.append(node);
+    });
+    card.append(variants);
+  }
+
+  card.addEventListener("click", () => copyText(item.emoji));
+  card.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      copyText(item.emoji);
+    }
+  });
+
+  return card;
+}
+
+async function runSearch(query) {
+  if (controller) controller.abort();
+  const current = new AbortController();
+  controller = current;
+
+  clearTimeout(timeoutTimer);
+  let timedOut = false;
+  timeoutTimer = setTimeout(() => {
+    timedOut = true;
+    current.abort();
+  }, REQUEST_TIMEOUT);
+
+  submit.disabled = true;
+  status.textContent = "搜索中…";
+  status.classList.add("loading");
+  results.setAttribute("aria-busy", "true");
+
+  try {
+    const response = await fetch(
+      `/api/search?q=${encodeURIComponent(query)}&limit=24`,
+      { signal: current.signal, cache: "no-store" }
+    );
+    if (!response.ok) {
+      throw new Error(
+        response.status === 422 ? "搜索词格式不正确" : `HTTP ${response.status}`
+      );
+    }
+
+    const data = await response.json();
+    const items = Array.isArray(data.results) ? data.results : [];
+
+    if (items.length) {
+      results.replaceChildren(...items.map(renderCard));
+      status.textContent = `找到 ${items.length} 个相关 emoji`;
+    } else {
+      status.textContent = "没有找到相关 emoji，换个说法试试";
+      showMessage("没有找到匹配的 emoji，试试更常见的说法。", "empty");
+    }
+  } catch (error) {
+    if (current.signal.aborted && !timedOut) return;
+
+    if (timedOut) {
+      status.textContent = "搜索超时，请重试";
+      showMessage("搜索超时了，请检查网络后重试。", "error");
+    } else {
+      console.error("search failed", error);
+      status.textContent = "服务暂时不可用，请稍后再试";
+      showMessage("服务暂时不可用，请稍后再试。", "error");
+    }
+  } finally {
+    if (controller === current) {
+      clearTimeout(timeoutTimer);
+      submit.disabled = false;
+      status.classList.remove("loading");
+      results.removeAttribute("aria-busy");
+    }
+  }
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const query = input.value.trim();
+  if (query) runSearch(query);
+});
+
+input.addEventListener("input", () => {
+  clearTimeout(debounceTimer);
+  const query = input.value.trim();
+  if (!query) {
+    if (controller) controller.abort();
+    results.replaceChildren();
+    status.textContent = "输入关键词或一句话开始搜索";
+    status.classList.remove("loading");
+    return;
+  }
+  debounceTimer = setTimeout(() => runSearch(query), 350);
+});

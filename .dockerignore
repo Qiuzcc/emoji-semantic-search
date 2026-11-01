@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.git/
+data/raw/
+qdrant_storage/
+models/gte-base-zh-int8/model.onnx
+models/gte-base-zh-int8/*.bin
+models/gte-base-zh-int8/*.safetensors

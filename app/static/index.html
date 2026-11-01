@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Emoji 语义搜索</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Emoji 语义搜索</h1>
+      <p class="subtitle">用自然语言描述你想表达的意思，找到更贴切的 emoji</p>
+    </header>
+
+    <form id="search-form">
+      <input id="query" type="search" placeholder="例如：尴尬但保持微笑、加载中、庆祝一下…"
+             autocomplete="off" spellcheck="false" autofocus>
+      <button type="submit">搜索</button>
+    </form>
+
+    <p id="status" class="status" role="status" aria-live="polite">输入关键词或一句话开始搜索</p>
+    <section id="results" class="grid" aria-live="polite"></section>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/static/app.js?v=2"></script>
+</body>
+</html>

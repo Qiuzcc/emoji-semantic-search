@@ -1,0 +1,24 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.0
+    restart: unless-stopped
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    mem_limit: 640m
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - qdrant
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      COLLECTION_NAME: emoji
+    ports:
+      - "8000:8000"
+    mem_limit: 1024m
+
+volumes:
+  qdrant_storage:
