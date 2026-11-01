@@ -39,7 +39,8 @@ def export_fp32(model_name: str, output_dir: Path) -> Path:
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     # gte-base-zh ships with torch_dtype=float16 in config.json; exporting that
     # graph yields fp16 constants that dynamic quantization cannot handle.
-    base_model = AutoModel.from_pretrained(model_name, dtype=torch.float32).eval()
+    base_model = AutoModel.from_pretrained(
+        model_name, dtype=torch.float32).eval()
     model = BertOnnxWrapper(base_model)
 
     dummy = tokenizer(

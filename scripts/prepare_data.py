@@ -43,11 +43,13 @@ def normalize_tags(tags):
 
 def main() -> None:
     raw = json.loads(RAW.read_text(encoding="utf-8"))
-    meta = json.loads(META.read_text(encoding="utf-8")) if META.exists() else {}
+    meta = json.loads(META.read_text(encoding="utf-8")
+                      ) if META.exists() else {}
 
     previous_entries = {}
     if (OUT_DIR / "emojis.json").exists():
-        previous = json.loads((OUT_DIR / "emojis.json").read_text(encoding="utf-8"))
+        previous = json.loads(
+            (OUT_DIR / "emojis.json").read_text(encoding="utf-8"))
         previous_entries = {
             entry["hexcode"]: entry for entry in previous.get("emojis", [])
         }

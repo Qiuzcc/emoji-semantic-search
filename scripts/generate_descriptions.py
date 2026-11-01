@@ -42,7 +42,7 @@ def extract_json(text: str) -> dict:
     start, end = text.find("{"), text.rfind("}")
     if start == -1 or end == -1:
         raise ValueError("no JSON object in response")
-    return json.loads(text[start : end + 1])
+    return json.loads(text[start: end + 1])
 
 
 def request_batch(client: OpenAI, model: str, batch: list[dict]) -> dict:
@@ -65,7 +65,8 @@ def request_batch(client: OpenAI, model: str, batch: list[dict]) -> dict:
                 model=model,
                 messages=[
                     {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": USER_PROMPT.format(items=items)},
+                    {"role": "user", "content": USER_PROMPT.format(
+                        items=items)},
                 ],
                 response_format={"type": "json_object"},
                 temperature=0.3,
@@ -76,7 +77,8 @@ def request_batch(client: OpenAI, model: str, batch: list[dict]) -> dict:
             last_error = exc
             if attempt < 3:
                 time.sleep(2**attempt)
-    raise RuntimeError(f"batch failed after retries: {last_error}") from last_error
+    raise RuntimeError(
+        f"batch failed after retries: {last_error}") from last_error
 
 
 def save(data: dict, emojis: list[dict]) -> None:
@@ -85,16 +87,19 @@ def save(data: dict, emojis: list[dict]) -> None:
         1 for emoji in emojis if emoji.get("description")
     )
     tmp = DATA_PATH.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.write_text(json.dumps(data, ensure_ascii=False,
+                   indent=2), encoding="utf-8")
     tmp.replace(DATA_PATH)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--limit", type=int, default=0, help="only process N entries")
+    parser.add_argument("--limit", type=int, default=0,
+                        help="only process N entries")
     parser.add_argument("--batch-size", type=int, default=20)
     parser.add_argument("--concurrency", type=int, default=3)
-    parser.add_argument("--dry-run", action="store_true", help="print one batch prompt")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="print one batch prompt")
     args = parser.parse_args()
 
     load_dotenv(ROOT / ".env")
@@ -121,7 +126,7 @@ def main() -> None:
     model = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
 
     batches = [
-        pending[index : index + args.batch_size]
+        pending[index: index + args.batch_size]
         for index in range(0, len(pending), args.batch_size)
     ]
 
@@ -156,7 +161,8 @@ def main() -> None:
                 result = future.result()
             except Exception as exc:  # noqa: BLE001 - keep going on failed batches
                 failed += len(batches[index])
-                print(f"batch {index + 1}/{len(batches)} failed: {exc}", file=sys.stderr)
+                print(
+                    f"batch {index + 1}/{len(batches)} failed: {exc}", file=sys.stderr)
                 continue
 
             for hexcode, description in result.items():
@@ -174,7 +180,8 @@ def main() -> None:
 
     save(data, emojis)
     missing = sum(1 for emoji in emojis if not emoji.get("description"))
-    print(f"finished: described={len(emojis) - missing}, still_missing={missing}")
+    print(
+        f"finished: described={len(emojis) - missing}, still_missing={missing}")
 
 
 if __name__ == "__main__":

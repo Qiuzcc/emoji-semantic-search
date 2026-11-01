@@ -41,7 +41,7 @@ def extract_json(text: str) -> dict:
     start, end = text.find("{"), text.rfind("}")
     if start == -1 or end == -1:
         raise ValueError("no JSON object in response")
-    return json.loads(text[start : end + 1])
+    return json.loads(text[start: end + 1])
 
 
 def request_batch(client: OpenAI, model: str, batch: list[dict]) -> dict:
@@ -65,7 +65,8 @@ def request_batch(client: OpenAI, model: str, batch: list[dict]) -> dict:
                 model=model,
                 messages=[
                     {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": USER_PROMPT.format(items=items)},
+                    {"role": "user", "content": USER_PROMPT.format(
+                        items=items)},
                 ],
                 response_format={"type": "json_object"},
                 temperature=0.4,
@@ -76,7 +77,8 @@ def request_batch(client: OpenAI, model: str, batch: list[dict]) -> dict:
             last_error = exc
             if attempt < 3:
                 time.sleep(2**attempt)
-    raise RuntimeError(f"batch failed after retries: {last_error}") from last_error
+    raise RuntimeError(
+        f"batch failed after retries: {last_error}") from last_error
 
 
 def save(data: dict, emojis: list[dict]) -> None:
@@ -85,7 +87,8 @@ def save(data: dict, emojis: list[dict]) -> None:
         1 for emoji in emojis if emoji.get("extra_keywords")
     )
     tmp = DATA_PATH.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.write_text(json.dumps(data, ensure_ascii=False,
+                   indent=2), encoding="utf-8")
     tmp.replace(DATA_PATH)
 
 
@@ -103,7 +106,8 @@ def main() -> None:
 
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     emojis = data["emojis"]
-    pending_all = [emoji for emoji in emojis if not emoji.get("extra_keywords")]
+    pending_all = [
+        emoji for emoji in emojis if not emoji.get("extra_keywords")]
     pending = pending_all[: args.limit] if args.limit else pending_all
 
     print(
@@ -120,7 +124,7 @@ def main() -> None:
     model = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
 
     batches = [
-        pending[index : index + args.batch_size]
+        pending[index: index + args.batch_size]
         for index in range(0, len(pending), args.batch_size)
     ]
     by_hex = {emoji["hexcode"]: emoji for emoji in emojis}
@@ -139,7 +143,8 @@ def main() -> None:
                 result = future.result()
             except Exception as exc:  # noqa: BLE001 - keep going on failed batches
                 failed += len(batches[index])
-                print(f"batch {index + 1}/{len(batches)} failed: {exc}", file=sys.stderr)
+                print(
+                    f"batch {index + 1}/{len(batches)} failed: {exc}", file=sys.stderr)
                 continue
 
             for hexcode, keywords in result.items():
@@ -164,7 +169,8 @@ def main() -> None:
 
     save(data, emojis)
     missing = sum(1 for emoji in emojis if not emoji.get("extra_keywords"))
-    print(f"finished: generated={len(emojis) - missing}, still_missing={missing}")
+    print(
+        f"finished: generated={len(emojis) - missing}, still_missing={missing}")
 
 
 if __name__ == "__main__":
