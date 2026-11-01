@@ -229,3 +229,7 @@ docker tag docker.m.daocloud.io/library/python:3.12-slim python:3.12-slim
 ## 技术文档
 
 架构、算法、索引结构、量化与部署细节见 [docs/TECHNICAL.md](docs/TECHNICAL.md)。
+
+## 许可证
+
+本项目以 [MIT 许可证](LICENSE) 开源。项目内使用的第三方 Emoji 数据、模型与分词库遵循各自的许可（Emojibase、CLDR、gte-base-zh、jieba 等），来源与许可原文见上方「数据与模型」一节及 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)。
