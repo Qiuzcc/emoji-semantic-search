@@ -21,7 +21,7 @@ services:
       # 百度统计站点 ID；可通过远端 deploy/.env 或部署环境变量设置，留空则不启用
       BAIDU_TONGJI_ID: ${BAIDU_TONGJI_ID:-}
     ports:
-      - "8000:8000"
+      - "${DEPLOY_PORT:-80}:8000"
     mem_limit: 1024m
 
 volumes:

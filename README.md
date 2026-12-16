@@ -28,7 +28,7 @@ cd deploy
 docker compose up -d --build
 ```
 
-打开 <http://localhost:8000>。
+打开 <http://localhost>。
 
 首次启动会自动把 1923 个 emoji 写入 Qdrant，之后再重启会直接复用已有索引。
 
@@ -117,7 +117,7 @@ python scripts/export_onnx.py
 | ----------------------- | ----------------------------------------- | -------------------- |
 | `DEPLOY_HOST`           | `aliyun`                                  | SSH 主机别名         |
 | `DEPLOY_REMOTE_DIR`     | `/opt/emoji-semantic-search2`             | 远端部署目录         |
-| `DEPLOY_PORT`           | `8000`                                    | 对外端口             |
+| `DEPLOY_PORT`           | `80`                                      | 对外端口             |
 | `DEPLOY_HEALTH_TIMEOUT` | `900`                                     | 健康检查超时（秒）   |
 | `PIP_INDEX_URL`         | 阿里云 PyPI                               | 构建期 pip 源        |
 | `DOCKER_MIRRORS`        | `docker.1panel.live,docker.m.daocloud.io` | 镜像加速源，逗号分隔 |
@@ -237,7 +237,7 @@ docker tag docker.m.daocloud.io/library/python:3.12-slim python:3.12-slim
 
 **点击卡片复制失败**
 
-浏览器的剪贴板 API（`navigator.clipboard`）只在 HTTPS 或 localhost 这类安全上下文下可用。通过 `http://服务器IP:8000` 或明文域名访问时，页面会自动降级到 `execCommand("copy")` 兜底，正常情况下仍能复制；如果浏览器已经移除该接口导致仍提示失败，建议给域名配上 HTTPS，或手动选择文本复制。
+浏览器的剪贴板 API（`navigator.clipboard`）只在 HTTPS 或 localhost 这类安全上下文下可用。通过 `http://服务器IP` 或明文域名访问时，页面会自动降级到 `execCommand("copy")` 兜底，正常情况下仍能复制；如果浏览器已经移除该接口导致仍提示失败，建议给域名配上 HTTPS，或手动选择文本复制。
 
 **首次启动比较慢**
 

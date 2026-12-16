@@ -20,7 +20,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 HOST="${DEPLOY_HOST:-aliyun}"
 REMOTE_DIR="${DEPLOY_REMOTE_DIR:-/opt/emoji-semantic-search2}"
-PORT="${DEPLOY_PORT:-8000}"
+PORT="${DEPLOY_PORT:-80}"
 HEALTH_TIMEOUT="${DEPLOY_HEALTH_TIMEOUT:-900}"
 PIP_INDEX_URL="${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple/}"
 DOCKER_MIRRORS="${DOCKER_MIRRORS:-docker.1panel.live,docker.m.daocloud.io}"
@@ -45,6 +45,10 @@ ok()   { printf '%s[ok]%s %s\n' "$C_OK" "$C_OFF" "$*"; }
 warn() { printf '%s[warn]%s %s\n' "$C_WARN" "$C_OFF" "$*" >&2; }
 die()  { printf '%s[error]%s %s\n' "$C_ERR" "$C_OFF" "$*" >&2; exit 1; }
 
+public_url() {
+  if [ "$PORT" = 80 ]; then printf 'http://%s' "$1"; else printf 'http://%s:%s' "$1" "$PORT"; fi
+}
+
 usage() {
   awk 'NR > 1 && /^set -euo/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "${BASH_SOURCE[0]}"
   cat <<'EOF'
@@ -52,7 +56,7 @@ usage() {
 参数：
   -H, --host NAME         SSH 主机别名（默认 aliyun）
   -r, --remote-dir PATH   远端部署目录（默认 /opt/emoji-semantic-search2）
-  -p, --port PORT         健康检查端口（默认 8000）
+  -p, --port PORT         对外及健康检查端口（默认 80）
       --reindex           忽略指纹，强制重建向量索引
       --no-cache          构建时不使用 Docker 层缓存
       --no-build          跳过镜像构建，仅同步并重启
@@ -235,12 +239,12 @@ build_image() {
 deploy_stack() {
   if [ "$NEED_REINDEX" = 1 ]; then
     log "数据/模型指纹变化或首次部署：清空向量卷，启动时重建索引"
-    remote "cd '$REMOTE_DIR/deploy' && docker compose down --volumes --remove-orphans"
+    remote "cd '$REMOTE_DIR/deploy' && DEPLOY_PORT='$PORT' docker compose down --volumes --remove-orphans"
   else
     log "数据未变化：保留现有向量索引"
   fi
   log "启动容器"
-  remote "cd '$REMOTE_DIR/deploy' && docker compose up -d --remove-orphans"
+  remote "cd '$REMOTE_DIR/deploy' && DEPLOY_PORT='$PORT' docker compose up -d --remove-orphans"
 }
 
 wait_health() {
@@ -292,10 +296,10 @@ public_check() {
   local ip
   ip=$(ssh -G "$HOST" | awk '/^hostname / {print $2; exit}')
   [ -n "$ip" ] || return 0
-  if curl -fsS --max-time 10 "http://$ip:$PORT/api/health" >/dev/null 2>&1; then
-    ok "公网可访问：http://$ip:$PORT"
+  if curl -fsS --max-time 10 "$(public_url "$ip")/api/health" >/dev/null 2>&1; then
+    ok "公网可访问：$(public_url "$ip")"
   else
-    warn "公网访问 http://$ip:$PORT 不通，请确认 ECS 安全组已放行该端口"
+    warn "公网访问 $(public_url "$ip") 不通，请确认 ECS 安全组已放行该端口"
   fi
 }
 
@@ -307,7 +311,7 @@ report() {
   printf '%s部署完成%s\n' "$C_OK" "$C_OFF"
   printf '  主机    %s（%s）\n' "$HOST" "$ip"
   printf '  目录    %s\n' "$REMOTE_DIR"
-  printf '  地址    http://%s:%s\n' "$ip" "$PORT"
+  printf '  地址    %s\n' "$(public_url "$ip")"
   printf '  文档数  %s\n' "${docs:-未知}"
   printf '  索引    %s\n' "$([ "$NEED_REINDEX" = 1 ] && echo '本次已重建' || echo '沿用现有')"
 }
