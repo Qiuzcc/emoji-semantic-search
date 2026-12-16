@@ -1,6 +1,6 @@
 # Emoji 语义搜索
 
-**用自然语言描述你想表达的意思，找到更贴切的 emoji。** 体验链接：http://emoji.timegogo.top
+**用自然语言描述你想表达的意思，找到更贴切的 emoji。** [体验链接](http://120.27.230.246)
 
 ![](https://qiuzcc-typora-images.oss-cn-shenzhen.aliyuncs.com/images/20261101211811809.gif)
 
