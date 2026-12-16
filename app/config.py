@@ -13,6 +13,8 @@ INDEX_META_PATH = ROOT / "data" / "processed" / "index_meta.json"
 QDRANT_PATH = Path(os.getenv("QDRANT_PATH", str(ROOT / "qdrant_storage")))
 COLLECTION = os.getenv("COLLECTION_NAME", "emoji")
 
+BAIDU_TONGJI_ID = os.getenv("BAIDU_TONGJI_ID", "").strip()
+
 DENSE_MODEL = os.getenv("DENSE_MODEL", "thenlper/gte-base-zh")
 ONNX_MODEL_DIR = Path(
     os.getenv("ONNX_MODEL_DIR", str(ROOT / "models" / "gte-base-zh-int8"))

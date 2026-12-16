@@ -19,6 +19,18 @@ function el(tag, className, text) {
   return node;
 }
 
+function trackEvent(category, action, label, value, maxLabel = 32) {
+  if (!window._hmt || typeof window._hmt.push !== "function") return;
+  const args = ["_trackEvent", category, action, shortLabel(label, maxLabel)];
+  if (value !== undefined) args.push(value);
+  window._hmt.push(args);
+}
+
+function shortLabel(text, max = 32) {
+  const value = String(text);
+  return value.length > max ? `${value.slice(0, max)}…` : value;
+}
+
 // 兜底方案：明文 HTTP 下浏览器不暴露 navigator.clipboard，
 // 用临时 textarea 选中文本再执行 execCommand("copy")。
 function fallbackCopy(text) {
@@ -55,12 +67,13 @@ function fallbackCopy(text) {
   return ok;
 }
 
-async function copyText(text) {
+async function copyText(text, source, label) {
   // 剪贴板 API 只在安全上下文（HTTPS 或 localhost）可用
   if (window.isSecureContext && navigator.clipboard) {
     try {
       await navigator.clipboard.writeText(text);
       showToast(`已复制 ${text}`);
+      trackEvent("copy", source, label);
       return;
     } catch {
       // 权限被拒或浏览器限制，继续走兜底
@@ -69,6 +82,7 @@ async function copyText(text) {
 
   if (fallbackCopy(text)) {
     showToast(`已复制 ${text}`);
+    trackEvent("copy", source, label);
   } else {
     showToast("复制失败，请手动选择");
   }
@@ -111,18 +125,20 @@ function renderCard(item) {
       node.title = variant.label;
       node.addEventListener("click", (event) => {
         event.stopPropagation();
-        copyText(variant.emoji);
+        copyText(variant.emoji, "variant", `${variant.emoji} ${variant.label}`);
       });
       variants.append(node);
     });
     card.append(variants);
   }
 
-  card.addEventListener("click", () => copyText(item.emoji));
+  const copyCard = () =>
+    copyText(item.emoji, "card", `${item.emoji} ${item.label}`);
+  card.addEventListener("click", copyCard);
   card.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      copyText(item.emoji);
+      copyCard();
     }
   });
 
@@ -165,9 +181,11 @@ async function runSearch(query) {
     if (items.length) {
       results.replaceChildren(...items.map(renderCard));
       status.textContent = `找到 ${items.length} 个相关 emoji`;
+      trackEvent("search", "hit", query, items.length);
     } else {
       status.textContent = "没有找到相关 emoji，换个说法试试";
       showMessage("没有找到匹配的 emoji，试试更常见的说法。", "empty");
+      trackEvent("search", "empty", query, 0);
     }
   } catch (error) {
     if (current.signal.aborted && !timedOut) return;
@@ -175,10 +193,12 @@ async function runSearch(query) {
     if (timedOut) {
       status.textContent = "搜索超时，请重试";
       showMessage("搜索超时了，请检查网络后重试。", "error");
+      trackEvent("search", "timeout", query);
     } else {
       console.error("search failed", error);
       status.textContent = "服务暂时不可用，请稍后再试";
       showMessage("服务暂时不可用，请稍后再试。", "error");
+      trackEvent("search", "error", query);
     }
   } finally {
     if (controller === current) {
@@ -207,4 +227,12 @@ input.addEventListener("input", () => {
     return;
   }
   debounceTimer = setTimeout(() => runSearch(query), 350);
+});
+
+document.addEventListener("click", (event) => {
+  const link =
+    event.target instanceof Element
+      ? event.target.closest('a[target="_blank"]')
+      : null;
+  if (link) trackEvent("outbound", "click", link.href, undefined, 64);
 });

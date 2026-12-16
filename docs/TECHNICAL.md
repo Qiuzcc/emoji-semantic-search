@@ -219,6 +219,7 @@ group, group_name, emoticon, variants
 - 只有当前请求结束时才恢复按钮状态，避免旧请求干扰
 - 空结果、失败、超时都会在结果区渲染可见提示块
 - 结果使用 `textContent` 渲染，避免 XSS
+- 首页由后端读取 `index.html` 并替换 `<!-- baidu-tongji -->` 占位符：仅在配置了合法的 `BAIDU_TONGJI_ID` 时注入百度统计脚本；前端通过 `window._hmt.push(["_trackEvent", ...])` 上报搜索、复制、外链点击事件，未启用统计时为空操作
 
 ## 8. ONNX 导出与 INT8 量化
 

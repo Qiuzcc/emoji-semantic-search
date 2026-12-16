@@ -1,19 +1,35 @@
 import json
 import os
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from qdrant_client import QdrantClient
 
-from app.config import COLLECTION, QDRANT_PATH, VOCAB_PATH
+from app.config import BAIDU_TONGJI_ID, COLLECTION, QDRANT_PATH, VOCAB_PATH
 from app.encoder import load_encoder
 from app.retrieval import EmojiSearch
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT / "app" / "static"
+TONGJI_PLACEHOLDER = "<!-- baidu-tongji -->"
+TONGJI_SNIPPET = """<script>
+var _hmt = _hmt || [];
+(function () {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?__SITE_ID__";
+  var s = document.getElementsByTagName("script")[0];
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>"""
+TONGJI_SCRIPT = (
+    TONGJI_SNIPPET.replace("__SITE_ID__", BAIDU_TONGJI_ID)
+    if re.fullmatch(r"[0-9A-Za-z]+", BAIDU_TONGJI_ID)
+    else ""
+)
 
 
 def create_client() -> QdrantClient:
@@ -85,7 +101,8 @@ def search(
 
 @app.get("/", include_in_schema=False)
 def index():
-    return FileResponse(STATIC_DIR / "index.html")
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    return HTMLResponse(html.replace(TONGJI_PLACEHOLDER, TONGJI_SCRIPT))
 
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

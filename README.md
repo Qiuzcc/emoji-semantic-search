@@ -145,6 +145,23 @@ python scripts/export_onnx.py
 | `QDRANT_PATH`       | `qdrant_storage`           | 本地模式存储目录                           |
 | `COLLECTION_NAME`   | `emoji`                    | Qdrant 集合名                              |
 | `BUILD_BATCH_SIZE`  | `16`（容器内）             | 建库编码批次，越小内存峰值越低             |
+| `BAIDU_TONGJI_ID`   | 空                         | 百度统计站点 ID；留空则不加载统计脚本      |
+
+### 埋点统计（百度统计）
+
+设置环境变量 `BAIDU_TONGJI_ID` 为百度统计对应的站点 ID（`hm.js?` 后面的字符串）后，首页会注入百度统计脚本；留空时完全不加载。Docker 部署时在远端 `deploy/.env` 写入 `BAIDU_TONGJI_ID=...` 或在部署环境导出该变量即可。
+
+除 PV/UV 外，前端还会上报以下自定义事件（类别 / 动作 / 标签）：
+
+| 类别       | 动作      | 标签         | 说明                       |
+| ---------- | --------- | ------------ | -------------------------- |
+| `search`   | `hit`     | 搜索词       | 有结果，事件值 = 结果数量  |
+| `search`   | `empty`   | 搜索词       | 无结果                     |
+| `search`   | `timeout` | 搜索词       | 请求超时                   |
+| `search`   | `error`   | 搜索词       | 请求失败                   |
+| `copy`     | `card`    | emoji 与名称 | 复制主 emoji               |
+| `copy`     | `variant` | emoji 与名称 | 复制肤色等变体             |
+| `outbound` | `click`   | 目标链接     | 点击页脚外部链接           |
 
 ## 常用命令
 
